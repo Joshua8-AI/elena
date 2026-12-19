@@ -19,6 +19,9 @@
 #   0008 + m5_b12x_moe.py       SGLANG_M5_B12X_MOE: routed experts on the b12x fused MoE from
 #                               local-inference-lab/flashinfer (as in the vLLM recipe): prefill +5-8%,
 #                               32-request decode 1,335 -> 1,480 tok/s. 0 = DeepGEMM FP8xFP4 path.
+#   0009                        SGLANG_M5_EFFORT_ALIAS: reasoning_effort values the model does not
+#                               define map to its nearest (none/minimal -> low, medium -> high,
+#                               xhigh -> max) instead of returning 400. 0 = strict.
 #
 # Flags (config/start.sh; every one is an .env knob):
 #   1,048,576-token context; FP8 KV (2.21M tokens on the GPU); 32 running requests; MTP 2 steps
@@ -38,7 +41,7 @@ services:
     build:
       context: .
       dockerfile: build/Dockerfile
-    image: elena:${TAG:-0.8}
+    image: elena:${TAG:-0.9}
     container_name: elena
     runtime: nvidia
     # Run as your user so the caches under ./cache stay yours.
@@ -86,6 +89,7 @@ services:
       SGLANG_M5_MTP_LAST_ROW: ${SGLANG_M5_MTP_LAST_ROW:-1}
       SGLANG_DSA_SM120_TRITON_LOGITS: ${SGLANG_DSA_SM120_TRITON_LOGITS:-1}
       SGLANG_M5_B12X_MOE: ${SGLANG_M5_B12X_MOE:-1}
+      SGLANG_M5_EFFORT_ALIAS: ${SGLANG_M5_EFFORT_ALIAS:-1}
       SGLANG_TORCH_PROFILER_DIR: /cache/profile
     volumes:
       - ${MODEL_DIR:-./model}:/model:ro

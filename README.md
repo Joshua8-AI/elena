@@ -5,7 +5,7 @@ A tuned [SGLang](https://github.com/sgl-project/sglang) build that serves Mistra
 on a single RTX PRO 6000 Blackwell (96 GB, SM120) with docker compose. It uses Mistral's own
 checkpoint: MXFP4 routed experts and MXFP8 dense layers, no requantization.
 
-This repository is version **0.8**. Its twin sister [Vera](https://github.com/Joshua8-AI/vera)
+This repository is version **0.9**. Its twin sister [Vera](https://github.com/Joshua8-AI/vera)
 is the same model on the same card with vLLM; we built her to have something to measure Elena
 against.
 
@@ -62,6 +62,7 @@ default; set the variable to `0` to compare against the stock path.
 | `0004` + `mtp_last_row.py` | `SGLANG_M5_MTP_LAST_ROW` | the draft layer's prompt pass computes attention for each request's last row only: −176 ms per 8K chunk at 256K depth |
 | `0006` | `SGLANG_M5_GDP_MXFP8` | GDP projections BF16 → MXFP8 at load: decode +14% (1 request), +10% (4) |
 | `0008` + `m5_b12x_moe.py` | `SGLANG_M5_B12X_MOE` | routed experts on the b12x fused MoE (MXFP4 weights × MXFP8 activations, clamped squared ReLU): prefill +5–8%, 32-request decode +11% |
+| `0009` | `SGLANG_M5_EFFORT_ALIAS` | `reasoning_effort` values the model does not define map to the nearest one it does (`none`/`minimal` → `low`, `medium` → `high`, `xhigh` → `max`) instead of returning 400, so clients written for other servers work unchanged |
 
 Flags (`config/start.sh`, each an `.env` knob): FP8 KV cache, 32 running requests, MTP with
 2 draft steps, a 32K FR-Spec hot-token map for the draft head (+25% single-request decode),
@@ -90,7 +91,8 @@ docker compose up -d
 
 First start takes about 90 seconds plus a one-time kernel compile. The server has no API key and
 listens on `127.0.0.1:30000` unless `.env` says otherwise. Thinking is on by default with short
-traces; send `reasoning_effort` (`low`, `high` or `max`, the values the model defines) to change it per request.
+traces; send `reasoning_effort` (`low`, `high` or `max`, the values the model defines; `none`, `minimal`,
+`medium` and `xhigh` are mapped onto them) to change it per request.
 Vision and tool calls work.
 
 ## Layout

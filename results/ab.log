@@ -225,3 +225,9 @@ smoke: PASS
 c= 1: 24 req, 10334 out tok,   43.0s, aggregate   240.5 tok/s, per-request decode  253.6 tok/s, median TTFT    45 ms, accept_len 1.905
 c= 4: 24 req, 10534 out tok,   18.2s, aggregate   577.5 tok/s, per-request decode  155.3 tok/s, median TTFT    63 ms, accept_len 1.903
 prefill: cold 32K:   16793 tok/s (1.9s) | cold 128K:   16193 tok/s (8.1s) | extend 8K@256K:   11670 tok/s (0.68s)
+=== 2026-12-19 09:02:36 Elena 0.9 (0.8 + reasoning_effort aliases) :: 
+startup 80s; #tokens: 2209664
+smoke: PASS
+c= 1: 24 req, 10344 out tok,   43.5s, aggregate   238.0 tok/s, per-request decode  249.9 tok/s, median TTFT    45 ms, accept_len 1.88
+c= 4: 24 req, 10419 out tok,   18.2s, aggregate   571.9 tok/s, per-request decode  155.4 tok/s, median TTFT    62 ms, accept_len 1.905
+prefill: cold 32K:   16602 tok/s (1.9s) | cold 128K:   16095 tok/s (8.2s) | extend 8K@256K:   11464 tok/s (0.69s)

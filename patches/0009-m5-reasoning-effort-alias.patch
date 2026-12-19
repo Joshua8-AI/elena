@@ -1,0 +1,45 @@
+--- a/python/sglang/srt/hf_transformers/mistral_utils.py
++++ b/python/sglang/srt/hf_transformers/mistral_utils.py
+@@ -1208,6 +1208,33 @@
+     )
+ 
+ 
++# LOCAL (mistral5, SGLANG_M5_EFFORT_ALIAS=0 to disable): Mistral 5 defines only
++# low/high/max, but clients written for other OpenAI-style servers send none, minimal,
++# medium or xhigh, which would be rejected with a 400. Map an undefined value to the
++# nearest defined one; values the tokenizer defines pass through unchanged.
++_M5_EFFORT_ALIASES = {
++    "none": ("low",), "minimal": ("low",), "off": ("low",),
++    "medium": ("high", "low"), "xhigh": ("max", "high"),
++}
++
++
++def _m5_alias_effort(effort, tokenizer):
++    import os
++
++    if (
++        not isinstance(effort, str)
++        or os.environ.get("SGLANG_M5_EFFORT_ALIAS", "1") != "1"
++    ):
++        return effort
++    supported = mistral_common_reasoning_effort_values(tokenizer)
++    if not supported or effort in supported:
++        return effort
++    for target in _M5_EFFORT_ALIASES.get(effort, ()):
++        if target in supported:
++            return target
++    return effort
++
++
+ def normalize_mistral_reasoning_effort(
+     request: Any,
+     *,
+@@ -1219,6 +1246,8 @@
+ ) -> None:
+     if uses_mistral_common:
+         field_effort, template_effort = requested_efforts
++        field_effort = _m5_alias_effort(field_effort, tokenizer)
++        template_effort = _m5_alias_effort(template_effort, tokenizer)
+         if (
+             field_effort is not None
+             and template_effort is not None
