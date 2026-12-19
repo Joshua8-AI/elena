@@ -90,7 +90,7 @@ docker compose up -d
 
 First start takes about 90 seconds plus a one-time kernel compile. The server has no API key and
 listens on `127.0.0.1:30000` unless `.env` says otherwise. Thinking is on by default with short
-traces; send `reasoning_effort` (`none`, `low`, `medium`, `high`) to change it per request.
+traces; send `reasoning_effort` (`low`, `high` or `max`, the values the model defines) to change it per request.
 Vision and tool calls work.
 
 ## Layout
