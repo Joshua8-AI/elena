@@ -1,0 +1,68 @@
+--- a/python/sglang/srt/layers/attention/linear/gdp_backend.py	2026-12-18 16:51:16.436683987 -0500
++++ b/python/sglang/srt/layers/attention/linear/gdp_backend.py	2026-12-18 16:51:25.287386509 -0500
+@@ -23,6 +23,8 @@
+ from typing import Optional
+ 
+ import msgspec
++import functools
++
+ import torch
+ import torch.nn.functional as F
+ 
+@@ -44,6 +46,13 @@
+ from sglang.srt.runtime_context import mamba_cache_chunk_size
+ 
+ 
++# LOCAL (mistral5 on SM120): FlashInfer exports GDP for SM90/SM100-family only.
++# Checked lazily so importing this module never initializes CUDA.
++@functools.cache
++def _is_sm12x() -> bool:
++    return torch.cuda.get_device_capability()[0] == 12
++
++
+ def gdp_split_conv_output(
+     mixed: torch.Tensor,
+     *,
+@@ -97,6 +106,10 @@
+ ) -> torch.Tensor:
+     """FlashInfer ``chunk_gated_delta_product``; reads and writes the pool
+     slots in place."""
++    if backend == "sm120_triton":
++        from sglang.srt.layers.attention.linear.gdp_sm120 import gdp_prefill_sm120
++
++        return gdp_prefill_sm120(**locals())
+     from flashinfer import chunk_gated_delta_product
+ 
+     num_tokens, n, num_heads, head_k_dim = key.shape
+@@ -131,6 +144,10 @@
+ ) -> torch.Tensor:
+     """One token per row through FlashInfer's Cake GDP decode kernel, which
+     fuses the gates; padding rows carry a negative slot and are skipped."""
++    if _is_sm12x():
++        from sglang.srt.layers.attention.linear.gdp_sm120 import gdp_decode_sm120
++
++        return gdp_decode_sm120(**locals())
+     from flashinfer import cake_gated_delta_product_mtp
+ 
+     batch, n, num_heads, _ = key.shape
+@@ -166,6 +183,10 @@
+     """Target verify of ``T`` chained draft tokens per row. The state after
+     token ``t`` lands in ``scratch[scratch_rows[b], t]``; the live pool slot is
+     left for the post-verify commit of the accepted step."""
++    if _is_sm12x():
++        from sglang.srt.layers.attention.linear.gdp_sm120 import gdp_verify_sm120
++
++        return gdp_verify_sm120(**locals())
+     from flashinfer import cake_gated_delta_product_mtp
+ 
+     num_tokens, n, num_heads, head_k_dim = key.shape
+@@ -203,6 +224,9 @@
+         return "cudnn"
+     if major == 9:
+         return "cake"
++    if major == 12:
++        # LOCAL (mistral5 on SM120): Triton GDP, see gdp_sm120.py.
++        return "sm120_triton"
+     raise NotImplementedError(
+         f"Nemotron Shortcut GDP needs an SM90 or SM100-family GPU, got SM{major}x."
+     )

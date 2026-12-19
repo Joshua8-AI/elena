@@ -1,0 +1,7 @@
+# model weights (download separately, see README)
+/model/
+# runtime caches (compiled kernels, HiCache, profiles)
+/cache/
+# local machine settings
+.env
+__pycache__/

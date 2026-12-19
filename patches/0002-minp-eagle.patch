@@ -1,0 +1,13 @@
+--- a/python/sglang/srt/managers/scheduler.py	2026-12-18 17:38:44.518707873 -0500
++++ b/python/sglang/srt/managers/scheduler.py	2026-12-18 17:38:44.645680798 -0500
+@@ -4095,6 +4095,10 @@
+         if (
+             isinstance(self.spec_algorithm, SpeculativeAlgorithm)
+             and self.spec_algorithm.is_some()
++            # LOCAL (mistral5): EAGLE/NEXTN verify applies min_p to the target
++            # probabilities (speculative/eagle_utils.py, min_p_renorm_prob), and Mistral 5
++            # recommends min_p=0.005; only the other algorithms keep the guard.
++            and not self.spec_algorithm.is_eagle()
+             and req.sampling_params.min_p > 0
+         ):
+             error_msg = (

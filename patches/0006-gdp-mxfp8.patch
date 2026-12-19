@@ -1,0 +1,77 @@
+--- a/python/sglang/srt/layers/quantization/mistral5_quant.py
++++ b/python/sglang/srt/layers/quantization/mistral5_quant.py
+@@ -219,6 +219,41 @@
+         self._process_mxfp8_linear_weight_scale(layer)
+ 
+ 
++class Mistral5Mxfp8OnlineLinearMethod(Mistral5Mxfp8LinearMethod):
++    """LOCAL (mistral5): MXFP8 for BF16 linears the checkpoint ships without
++    ``qscale_weight`` (the GDP in_proj/out_proj). UE8M0 block scales come from the
++    weight itself: 2^ceil(log2(amax_block / 448)), so no block overflows FP8."""
++
++    def process_weights_after_loading(self, layer: Module) -> None:
++        w = layer.weight.data
++        if w.dtype != torch.float8_e4m3fn:
++            n, k = w.shape
++            amax = w.float().view(n, k // _MXFP8_BLOCK_K, _MXFP8_BLOCK_K).abs().amax(-1)
++            e = torch.ceil(torch.log2(amax.clamp(min=1e-30) / _FP8_E4M3_MAX))
++            s = torch.where(amax > 0, torch.exp2(e), torch.zeros_like(amax))
++            layer.weight_scale_inv.data.copy_(s)
++        super().process_weights_after_loading(layer)
++
++
++class _GdpMxfp8QuantConfig:
++    def __init__(self, fp8_config):
++        self.fp8_config = fp8_config
++        self.weight_block_size = [1, _MXFP8_BLOCK_K]
++
++    def get_quant_method(self, layer, prefix: str = ""):
++        return Mistral5Mxfp8OnlineLinearMethod(self.fp8_config)
++
++
++def gdp_mxfp8_quant_config(quant_config):
++    """LOCAL (mistral5): SGLANG_M5_GDP_MXFP8=1 runs the GDP projections in MXFP8."""
++    if os.environ.get("SGLANG_M5_GDP_MXFP8", "0") != "1":
++        return None
++    fp8_config = getattr(quant_config, "_mxfp8_fp8_config", None)
++    if fp8_config is None:
++        return None
++    return _GdpMxfp8QuantConfig(fp8_config)
++
++
+ class Mistral5QuantConfig(Mxfp4Config):
+     """Mixed quantization config for Mistral 5 Nano (MXFP8/BF16 + MXFP4 MoE)
+     and Flash (BF16 + MXFP4 MoE)."""
+--- a/python/sglang/srt/models/mistral5.py
++++ b/python/sglang/srt/models/mistral5.py
+@@ -534,7 +534,11 @@
+         prefix: str,
+     ):
+         super().__init__()
+-        del quant_config  # All GDP projections are pure BF16 in Nano and Flash.
++        # LOCAL (mistral5): optional MXFP8 GDP projections (SGLANG_M5_GDP_MXFP8=1).
++        from sglang.srt.layers.quantization.mistral5_quant import gdp_mxfp8_quant_config
++
++        gdp_qc = gdp_mxfp8_quant_config(quant_config)
++        del quant_config
+         n = config.gdp_num_householder
+         tp_size = get_parallel().attn_tp_size
+         if config.gdp_num_heads % tp_size != 0:
+@@ -567,7 +571,7 @@
+             input_size=config.hidden_size,
+             output_size=in_proj_padded_local * tp_size,
+             bias=False,
+-            quant_config=None,
++            quant_config=gdp_qc,
+             parallel_group="attn_tp",
+             prefix=add_prefix("in_proj", prefix),
+         )
+@@ -586,7 +590,7 @@
+             input_size=mistral5_gdp_value_dim(config),
+             output_size=config.hidden_size,
+             bias=False,
+-            quant_config=None,
++            quant_config=gdp_qc,
+             parallel_group="attn_tp",
+             use_dp_attention_reduce=is_dp_attention_enabled(),
+             prefix=add_prefix("out_proj", prefix),

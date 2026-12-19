@@ -1,0 +1,10 @@
+{
+ "corpus": "/cache/frspec/corpus-v1.jsonl",
+ "corpus_tokens": 594929,
+ "distinct": 32194,
+ "size": 32768,
+ "base": 16384,
+ "special": 1000,
+ "vocab": 262144,
+ "coverage": 0.9848233990946819
+}

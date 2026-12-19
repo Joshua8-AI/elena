@@ -1,0 +1,57 @@
+diff -ru a/python/sglang/srt/layers/quantization/mxfp4.py b/python/sglang/srt/layers/quantization/mxfp4.py
+--- a/python/sglang/srt/layers/quantization/mxfp4.py	2026-12-18 12:56:04.000000000 -0500
++++ b/python/sglang/srt/layers/quantization/mxfp4.py	2026-12-19 05:52:04.651853876 -0500
+@@ -818,6 +818,11 @@
+                 w.data = w.data.view(torch.uint8)
+ 
+     def process_weights_after_loading(self, layer):
++        if getattr(layer, "_m5_b12x", False):
++            from sglang.srt.layers.moe import m5_b12x_moe
++
++            m5_b12x_moe.prepare_layer(layer)
++            return
+         if get_moe_a2a_backend().is_mori() and hasattr(layer, "dispatcher"):
+             # Resolve MORI dtype overrides and build the EPv2 op before KV cache
+             # sizing. No weight_dtype keeps bf16 dispatch, the validated default here.
+diff -ru a/python/sglang/srt/models/mistral5.py b/python/sglang/srt/models/mistral5.py
+--- a/python/sglang/srt/models/mistral5.py	2026-12-19 05:21:13.000000000 -0500
++++ b/python/sglang/srt/models/mistral5.py	2026-12-19 05:52:04.651645747 -0500
+@@ -1259,6 +1259,9 @@
+             else 0
+         )
+         _check_clamped_relu2_backend()
++        from sglang.srt.layers.moe import m5_b12x_moe as _m5_b12x
++
++        self._m5_b12x = _m5_b12x.enabled()
+         self.experts = get_moe_impl_class(quant_config)(
+             num_experts=config.n_routed_experts,
+             top_k=config.num_experts_per_tok,
+@@ -1274,6 +1277,8 @@
+             routing_method_type=RoutingMethodType.DeepSeekV3,
+             routed_scaling_factor=self.routed_scaling_factor,
+         )
++        # Read by Mxfp4MoEMethod.process_weights_after_loading (runs after __init__).
++        self.experts._m5_b12x = self._m5_b12x
+         bias_space = getattr(config, "moe_router_bias_space", "score")
+         if bias_space == "score":
+             routing_fn = route_score_space
+@@ -1289,7 +1294,7 @@
+         # elementwise multiply kernel on topk_weights.
+         fused_routed_scale = (
+             self.routed_scaling_factor
+-            if self.experts.should_fuse_routed_scaling_factor_in_topk
++            if self.experts.should_fuse_routed_scaling_factor_in_topk or self._m5_b12x
+             else 1.0
+         )
+         self.topk = TopK(
+@@ -1388,6 +1393,10 @@
+             )
+         else:
+             latent, _ = self.fc1_latent_proj(routed_input)
++        if self._m5_b12x:
++            from sglang.srt.layers.moe import m5_b12x_moe as _m5_b12x
++
++            return _m5_b12x.run(self.experts, latent, topk_output)
+         return self.experts(latent, topk_output)
+ 
+     def finish_routed(self, routed_local: torch.Tensor) -> torch.Tensor:

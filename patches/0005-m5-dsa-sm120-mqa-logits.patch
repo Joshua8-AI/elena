@@ -1,0 +1,73 @@
+--- a/python/sglang/srt/layers/attention/mistral5_dsa_backend.py
++++ b/python/sglang/srt/layers/attention/mistral5_dsa_backend.py
+@@ -25,6 +25,7 @@
+ 
+ from __future__ import annotations
+ 
++import functools
+ import logging
+ from typing import TYPE_CHECKING, Optional
+ 
+@@ -71,6 +72,17 @@
+ _FP8_PREFILL_WS_MAX_TOKENS = 262144
+ 
+ 
++@functools.cache
++def _sm120_triton_logits() -> bool:
++    # LOCAL (mistral5): SGLANG_DSA_SM120_TRITON_LOGITS=0 restores DeepGEMM (pad to 32 heads).
++    import os
++
++    return (
++        os.environ.get("SGLANG_DSA_SM120_TRITON_LOGITS", "1") == "1"
++        and torch.cuda.get_device_capability()[0] == 12
++    )
++
++
+ class Mistral5DsaRows(msgspec.Struct, frozen=True):
+     """Per-query-row request index (into forward_batch) and causal KV length."""
+ 
+@@ -1201,17 +1213,33 @@
+                 for s in range(0, grp_q, chunk):
+                     e = min(grp_q, s + chunk)
+                     qs, qe = grp.q_start + s, grp.q_start + e
+-                    q_pad, w_pad = _pad_heads_for_deepgemm(
+-                        index_q_fp8[qs:qe], index_weights[qs:qe]
+-                    )
+-                    scores = deep_gemm.fp8_mqa_logits(
+-                        q_pad.contiguous(),
+-                        (k_fp8, k_scale),
+-                        w_pad.to(torch.float32).contiguous(),
+-                        grp.ks[s:e],
+-                        grp.ke[s:e],
+-                        clean_logits=False,
+-                    )
++                    if _sm120_triton_logits():
++                        # LOCAL (mistral5): unpadded 4-head indexer logits on SM12x.
++                        from sglang.srt.layers.attention.dsa.dsa_mqa_logits_sm120 import (
++                            fp8_mqa_logits_sm120,
++                        )
++
++                        # index_q arrives padded to 32 heads (zero weights): use the real ones.
++                        nh = self.index_n_heads
++                        scores = fp8_mqa_logits_sm120(
++                            index_q_fp8[qs:qe, :nh],
++                            (k_fp8, k_scale),
++                            index_weights[qs:qe, :nh],
++                            grp.ks[s:e],
++                            grp.ke[s:e],
++                        )
++                    else:
++                        q_pad, w_pad = _pad_heads_for_deepgemm(
++                            index_q_fp8[qs:qe], index_weights[qs:qe]
++                        )
++                        scores = deep_gemm.fp8_mqa_logits(
++                            q_pad.contiguous(),
++                            (k_fp8, k_scale),
++                            w_pad.to(torch.float32).contiguous(),
++                            grp.ks[s:e],
++                            grp.ke[s:e],
++                            clean_logits=False,
++                        )
+                     fb_r2b = (
+                         grp.requests[s:e]
+                         if ws_plan is not None

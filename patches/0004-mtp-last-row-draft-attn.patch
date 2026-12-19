@@ -1,0 +1,47 @@
+--- a/python/sglang/srt/layers/attention/flashinfer_backend.py
++++ b/python/sglang/srt/layers/attention/flashinfer_backend.py
+@@ -1639,6 +1639,33 @@
+         else:
+             kv_cache = self.kv_layers.read(layer.layer_id).kv()
+ 
++        # LOCAL (mistral5): MTP prompt extend only reads each request's last row.
++        if (
++            k is not None
++            and save_kv_cache
++            and not self.prefill_uses_dequant_workspace
++            and getattr(layer, "m5_last_row_only", False)
++        ):
++            from sglang.srt.layers.attention import mtp_last_row
++
++            if mtp_last_row.applies(layer, forward_batch):
++                self.kv_layers.layer(layer.layer_id).store(
++                    layer,
++                    KVWriteLoc.for_layer(
++                        forward_batch,
++                        layer,
++                        window_locs=window_write_locs(
++                            self.runner_ids, self.forward_metadata.swa_out_cache_loc
++                        ),
++                    ),
++                    k,
++                    v,
++                    *self._kv_write_scales(layer),
++                )
++                return mtp_last_row.last_row_attention(
++                    q, layer, forward_batch, pool, self.req_to_token_pool.req_to_token
++                )
++
+         # use paged attention
+         if not self.forward_metadata.use_ragged:
+             if k is not None and save_kv_cache:
+--- a/python/sglang/srt/models/mistral5_mtp.py
++++ b/python/sglang/srt/models/mistral5_mtp.py
+@@ -93,6 +93,8 @@
+             shortcut_moe=bool(getattr(config, "mtp_shortcut_moe", False)),
+             use_dsa=False,
+         )
++        # LOCAL (mistral5): see layers/attention/mtp_last_row.py
++        self.block.self_attn.attn.m5_last_row_only = True
+         self.final_layernorm = RMSNorm(hidden, eps=config.rms_norm_eps)
+ 
+     def _can_slice_last_token_extend(

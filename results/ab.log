@@ -1,0 +1,227 @@
+=== 2026-12-18 17:36:03 baseline-v0.3 :: 
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 16 req, 16 out tok,    0.3s, aggregate    46.1 tok/s, per-request decode    0.0 tok/s, median TTFT    21 ms, accept_len 3.7
+c= 4: 16 req, 16 out tok,    0.1s, aggregate   124.4 tok/s, per-request decode    0.0 tok/s, median TTFT    29 ms, accept_len 3.7
+prefill: cold 32K:   14770 tok/s (2.2s) | cold 128K:   12516 tok/s (10.5s) | extend 8K@256K:    7576 tok/s (1.04s)
+c= 1: 16 req, 7100 out tok,   42.7s, aggregate   166.3 tok/s, per-request decode  176.1 tok/s, median TTFT    54 ms, accept_len 3.25
+c= 4: 16 req, 7250 out tok,   17.0s, aggregate   427.5 tok/s, per-request decode  121.0 tok/s, median TTFT    85 ms, accept_len 3.2444444444444445
+=== 2026-12-18 17:39:29 draft-window-8k :: EXTRA_ARGS=--speculative-draft-window-size 8192
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 16 req, 6751 out tok,   39.3s, aggregate   171.8 tok/s, per-request decode  183.9 tok/s, median TTFT    55 ms, accept_len 2.825
+c= 4: 16 req, 6880 out tok,   17.4s, aggregate   396.5 tok/s, per-request decode  118.9 tok/s, median TTFT    84 ms, accept_len 2.125
+prefill: cold 32K:   13690 tok/s (2.3s) | cold 128K:   11941 tok/s (11.0s) | extend 8K@256K:    7293 tok/s (1.08s)
+=== 2026-12-18 17:42:21 mtp-steps-2 :: EXTRA_ARGS=--speculative-num-steps 2 --speculative-eagle-topk 1 --speculative-num-draft-tokens 3
+startup 60s; #tokens: 1650624
+smoke: PASS
+c= 1: 16 req, 6981 out tok,   38.7s, aggregate   180.6 tok/s, per-request decode  188.9 tok/s, median TTFT    52 ms, accept_len 2.7
+c= 4: 16 req, 7011 out tok,   15.5s, aggregate   451.1 tok/s, per-request decode  127.2 tok/s, median TTFT    75 ms, accept_len 2.6
+prefill: cold 32K:   14156 tok/s (2.3s) | cold 128K:   11940 tok/s (11.0s) | extend 8K@256K:    7383 tok/s (1.07s)
+=== 2026-12-18 17:45:08 kv-fp8 :: KV_DTYPE=fp8_e4m3
+startup 60s; #tokens: 2818816
+smoke: PASS
+c= 1: 24 req, 10360 out tok,   60.9s, aggregate   170.1 tok/s, per-request decode  181.6 tok/s, median TTFT    56 ms, accept_len 3.175
+c= 4: 24 req, 10261 out tok,   24.1s, aggregate   425.9 tok/s, per-request decode  118.3 tok/s, median TTFT    84 ms, accept_len 2.625
+prefill: cold 32K:   13349 tok/s (2.4s) | cold 128K:   11720 tok/s (11.2s) | extend 8K@256K:    7471 tok/s (1.05s)
+=== 2026-12-18 17:48:49 chunk-16k :: CHUNK=16384
+startup 80s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10607 out tok,   62.5s, aggregate   169.7 tok/s, per-request decode  179.2 tok/s, median TTFT    55 ms, accept_len 3.25
+c= 4: 24 req, 10476 out tok,   24.6s, aggregate   426.6 tok/s, per-request decode  117.0 tok/s, median TTFT    85 ms, accept_len 2.4545454545454546
+prefill: cold 32K:   14162 tok/s (2.3s) | cold 128K:   11880 tok/s (11.1s) | extend 8K@256K:    7309 tok/s (1.08s)
+=== 2026-12-18 17:53:17 v0.4 :: TAG=0.4
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10441 out tok,   61.7s, aggregate   169.1 tok/s, per-request decode  179.6 tok/s, median TTFT    55 ms, accept_len 2.825
+c= 4: 24 req, 10543 out tok,   24.7s, aggregate   426.6 tok/s, per-request decode  116.6 tok/s, median TTFT    84 ms, accept_len 2.648936170212766
+prefill: cold 32K:   14272 tok/s (2.3s) | cold 128K:   12679 tok/s (10.4s) | extend 8K@256K:    7379 tok/s (1.07s)
+=== 2026-12-18 17:58:32 v0.4b :: TAG=0.4
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10778 out tok,   63.4s, aggregate   169.9 tok/s, per-request decode  180.5 tok/s, median TTFT    56 ms, accept_len 3.025
+c= 4: 24 req, 10583 out tok,   24.6s, aggregate   429.4 tok/s, per-request decode  117.7 tok/s, median TTFT    84 ms, accept_len 2.275
+prefill: cold 32K:    5769 tok/s (5.6s) | cold 128K:    5760 tok/s (22.9s) | extend 8K@256K:    4399 tok/s (1.79s)
+=== 2026-12-18 18:05:36 v0.4c :: TAG=0.4
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10520 out tok,   62.0s, aggregate   169.6 tok/s, per-request decode  181.6 tok/s, median TTFT    55 ms, accept_len 3.45
+c= 4: 24 req, 10357 out tok,   23.7s, aggregate   437.9 tok/s, per-request decode  118.2 tok/s, median TTFT    85 ms, accept_len 2.466019417475728
+prefill: cold 32K:   13172 tok/s (2.4s) | cold 128K:    9855 tok/s (13.4s) | extend 8K@256K:    4380 tok/s (1.80s)
+=== 2026-12-18 18:10:08 v0.4d :: TAG=0.4
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10201 out tok,   61.2s, aggregate   166.6 tok/s, per-request decode  177.6 tok/s, median TTFT    56 ms, accept_len 3.45
+c= 4: 24 req, 10190 out tok,   24.1s, aggregate   423.6 tok/s, per-request decode  117.1 tok/s, median TTFT    85 ms, accept_len 2.7474747474747474
+prefill: cold 32K:   12389 tok/s (2.6s) | cold 128K:   12997 tok/s (10.1s) | extend 8K@256K:   10543 tok/s (0.75s)
+=== 2026-12-18 18:39:55 frspec-32k :: TAG=0.4 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-32k.pt
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10553 out tok,   51.1s, aggregate   206.4 tok/s, per-request decode  220.6 tok/s, median TTFT    51 ms, accept_len 2.975
+c= 4: 24 req, 10443 out tok,   22.4s, aggregate   465.5 tok/s, per-request decode  128.0 tok/s, median TTFT    76 ms, accept_len 2.9
+prefill: cold 32K:   14670 tok/s (2.2s) | cold 128K:   14126 tok/s (9.3s) | extend 8K@256K:   10542 tok/s (0.75s)
+=== 2026-12-18 18:42:53 frspec-53k :: TAG=0.4 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-64k.pt
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10498 out tok,   51.6s, aggregate   203.4 tok/s, per-request decode  215.6 tok/s, median TTFT    51 ms, accept_len 2.675
+c= 4: 24 req, 10442 out tok,   21.8s, aggregate   477.9 tok/s, per-request decode  129.2 tok/s, median TTFT    78 ms, accept_len 2.325
+prefill: cold 32K:   14650 tok/s (2.2s) | cold 128K:   14121 tok/s (9.3s) | extend 8K@256K:   10495 tok/s (0.75s)
+=== 2026-12-18 18:46:00 frspec-16k :: TAG=0.4 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-16k.pt
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10494 out tok,   51.0s, aggregate   205.6 tok/s, per-request decode  217.2 tok/s, median TTFT    50 ms, accept_len 2.525
+c= 4: 24 req, 10479 out tok,   23.3s, aggregate   449.9 tok/s, per-request decode  122.6 tok/s, median TTFT    76 ms, accept_len 2.125
+prefill: cold 32K:   14636 tok/s (2.2s) | cold 128K:   14108 tok/s (9.3s) | extend 8K@256K:   10527 tok/s (0.75s)
+=== 2026-12-18 18:48:57 frspec-32k-steps2 :: TAG=0.4 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-32k.pt --speculative-num-steps 2 --speculative-eagle-topk 1 --speculative-num-draft-tokens 3
+startup 60s; #tokens: 1650624
+smoke: PASS
+c= 1: 24 req, 10405 out tok,   50.7s, aggregate   205.3 tok/s, per-request decode  215.9 tok/s, median TTFT    50 ms, accept_len 2.5
+c= 4: 24 req, 10590 out tok,   21.1s, aggregate   503.0 tok/s, per-request decode  134.3 tok/s, median TTFT    71 ms, accept_len 2.193548387096774
+prefill: cold 32K:   14639 tok/s (2.2s) | cold 128K:   14099 tok/s (9.3s) | extend 8K@256K:   10375 tok/s (0.76s)
+=== 2026-12-18 18:52:15 frspec-32k-adaptive :: TAG=0.4 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-32k.pt --speculative-adaptive --speculative-adaptive-config /config/adaptive-mtp.json --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+startup 60s; #tokens: 1707968
+smoke: PASS
+c= 1: 24 req, 10369 out tok,   50.2s, aggregate   206.4 tok/s, per-request decode  219.2 tok/s, median TTFT    50 ms, accept_len 2.575
+c= 4: 24 req, 10629 out tok,   22.1s, aggregate   481.9 tok/s, per-request decode  125.8 tok/s, median TTFT    70 ms, accept_len 1.93
+prefill: cold 32K:   14668 tok/s (2.2s) | cold 128K:   14147 tok/s (9.3s) | extend 8K@256K:   10328 tok/s (0.76s)
+=== 2026-12-18 18:56:37 v0.5-bf16gdp :: TAG=0.5 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-32k.pt --speculative-num-steps 2 --speculative-eagle-topk 1 --speculative-num-draft-tokens 3
+startup 60s; #tokens: 1650624
+smoke: PASS
+c= 1: 24 req, 10511 out tok,   50.8s, aggregate   206.7 tok/s, per-request decode  217.8 tok/s, median TTFT    50 ms, accept_len 2.175
+c= 4: 24 req, 10352 out tok,   21.4s, aggregate   483.8 tok/s, per-request decode  136.1 tok/s, median TTFT    71 ms, accept_len 1.8
+prefill: cold 32K:   14689 tok/s (2.2s) | cold 128K:   14199 tok/s (9.3s) | extend 8K@256K:   10519 tok/s (0.75s)
+gsm8k n=400 effort=low: accuracy 0.9475 (379/400), 47070 tokens, 65s
+=== 2026-12-18 19:00:39 v0.5-mxfp8gdp :: TAG=0.5 SGLANG_M5_GDP_MXFP8=1 EXTRA_ARGS=--speculative-token-map /cache/frspec/hot-32k.pt --speculative-num-steps 2 --speculative-eagle-topk 1 --speculative-num-draft-tokens 3
+startup 60s; #tokens: 1773120
+smoke: PASS
+c= 1: 24 req, 10414 out tok,   44.1s, aggregate   236.0 tok/s, per-request decode  249.0 tok/s, median TTFT    48 ms, accept_len 2.325
+c= 4: 24 req, 10563 out tok,   19.9s, aggregate   532.1 tok/s, per-request decode  143.1 tok/s, median TTFT    67 ms, accept_len 2.2375
+prefill: cold 32K:   15391 tok/s (2.1s) | cold 128K:   14810 tok/s (8.9s) | extend 8K@256K:   10617 tok/s (0.74s)
+gsm8k n=400 effort=low: accuracy 0.9425 (377/400), 47040 tokens, 60s
+=== 2026-12-18 19:05:13 conc-sweep kv=auto max_running=32 (v0.5 mxfp8gdp frspec32k steps2)
+#tokens: 1576512
+c= 1: 24 req, 10524 out tok,   44.6s, aggregate   235.8 tok/s, per-request decode  248.7 tok/s, median TTFT    47 ms, accept_len 2.45
+c= 8: 24 req, 10456 out tok,   14.8s, aggregate   708.4 tok/s, per-request decode  103.5 tok/s, median TTFT    88 ms, accept_len 1.875
+c=16: 48 req, 20719 out tok,   22.1s, aggregate   936.7 tok/s, per-request decode   68.7 tok/s, median TTFT   118 ms, accept_len 1.7578947368421052
+c=32: 96 req, 42199 out tok,   32.0s, aggregate  1319.0 tok/s, per-request decode   49.0 tok/s, median TTFT   154 ms, accept_len 1.8106508875739644
+=== 2026-12-18 19:08:14 conc-sweep kv=fp8_e4m3 max_running=32 (v0.5 mxfp8gdp frspec32k steps2)
+#tokens: 2601856
+c= 1: 24 req, 10403 out tok,   45.0s, aggregate   231.3 tok/s, per-request decode  243.9 tok/s, median TTFT    47 ms, accept_len 2.325
+c= 8: 24 req, 10514 out tok,   14.9s, aggregate   707.2 tok/s, per-request decode  103.9 tok/s, median TTFT    92 ms, accept_len 1.88135593220339
+c=16: 48 req, 20910 out tok,   22.4s, aggregate   931.6 tok/s, per-request decode   68.4 tok/s, median TTFT   121 ms, accept_len 2.0294117647058822
+c=32: 96 req, 41856 out tok,   31.3s, aggregate  1335.3 tok/s, per-request decode   49.5 tok/s, median TTFT   158 ms, accept_len 2.009433962264151
+=== 2026-12-18 19:10:36 defaults-v0.5 (fp8kv, mr32, mxfp8gdp, frspec32k, steps2)
+=== 2026-12-18 19:11:40 defaults-v0.5 :: 
+startup 60s; #tokens: 2601856
+smoke: PASS
+c= 1: 24 req, 10559 out tok,   44.4s, aggregate   238.0 tok/s, per-request decode  250.3 tok/s, median TTFT    48 ms, accept_len 2.4
+c= 4: 24 req, 10517 out tok,   19.5s, aggregate   539.9 tok/s, per-request decode  145.0 tok/s, median TTFT    67 ms, accept_len 2.066666666666667
+prefill: cold 32K:   15450 tok/s (2.1s) | cold 128K:   14852 tok/s (8.9s) | extend 8K@256K:   10867 tok/s (0.73s)
+c=16: 48 req, 20964 out tok,   22.9s, aggregate   914.0 tok/s, per-request decode   66.8 tok/s, median TTFT   122 ms, accept_len 1.7211538461538463
+c=32: 96 req, 42008 out tok,   31.7s, aggregate  1325.0 tok/s, per-request decode   49.0 tok/s, median TTFT   157 ms, accept_len 1.917763157894737
+=== 2026-12-18 19:15:30 adaptive-hc :: MTP_STEPS=3 EXTRA_ARGS=--speculative-adaptive --speculative-adaptive-config /config/adaptive-mtp-hc.json
+startup 70s; #tokens: 2597376
+smoke: PASS
+c= 1: 24 req, 10412 out tok,   44.2s, aggregate   235.8 tok/s, per-request decode  249.2 tok/s, median TTFT    48 ms, accept_len 2.75
+c= 4: 24 req, 6534 out tok,   14.2s, aggregate   461.3 tok/s, per-request decode  128.2 tok/s, median TTFT    67 ms, accept_len 1.875
+Traceback (most recent call last):
+  File "./bench/prefill.py", line 43, in <module>
+    main()
+  File "./bench/prefill.py", line 30, in main
+    n, dt = gen(text(f"{salt}-{k}", 0, int(k * 1000 / TPL)))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./bench/prefill.py", line 21, in gen
+    with urllib.request.urlopen(req, timeout=3600) as r:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 515, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 532, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 1386, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 1361, in do_open
+    r = h.getresponse()
+        ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 1469, in getresponse
+    response.begin()
+  File "/usr/lib/python3.12/http/client.py", line 341, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/http/client.py", line 310, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response
+=== 2026-12-18 19:35:26 hicache48-pool600k :: CTX=262144 EXTRA_ARGS=--enable-hierarchical-cache --hicache-size 48 --hicache-write-policy write_through --hicache-io-backend kernel --hicache-mem-layout page_first --max-total-tokens 600000
+startup 110s; #tokens: 600000
+smoke: PASS
+c= 1: 24 req, 10539 out tok,   45.1s, aggregate   233.9 tok/s, per-request decode  247.1 tok/s, median TTFT    47 ms, accept_len 2.525
+c= 4: 24 req, 10571 out tok,   19.7s, aggregate   535.7 tok/s, per-request decode  146.4 tok/s, median TTFT    67 ms, accept_len 2.1129032258064515
+Traceback (most recent call last):
+  File "./bench/prefill.py", line 43, in <module>
+    main()
+  File "./bench/prefill.py", line 33, in main
+    gen(pre)
+  File "./bench/prefill.py", line 21, in gen
+    with urllib.request.urlopen(req, timeout=3600) as r:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 400: Bad Request
+round 0: needle 4717-ZEBRA first  14.5s hit=True | after 3 evictions   0.2s cached_tokens=None identical=True  '4717-ZEBRA.' / '4717-ZEBRA.'
+round 1: needle 6967-COBALT first  14.5s hit=True | after 3 evictions   0.2s cached_tokens=None identical=True  '6967-COBALT.' / '6967-COBALT.'
+round 2: needle 8566-COBALT first  14.4s hit=True | after 3 evictions   0.2s cached_tokens=None identical=True  '8566-COBALT.' / '8566-COBALT.'
+hicache_check 200K x3: 3/3 identical+hit
+=== 2026-12-18 19:41:31 defaults+hicache48 :: 
+startup 80s; #tokens: 2264000
+smoke: PASS
+c= 1: 24 req, 10906 out tok,   46.7s, aggregate   233.5 tok/s, per-request decode  247.6 tok/s, median TTFT    48 ms, accept_len 2.3
+c= 4: 24 req, 10489 out tok,   19.3s, aggregate   543.1 tok/s, per-request decode  145.1 tok/s, median TTFT    67 ms, accept_len 2.0654205607476634
+prefill: cold 32K:   15470 tok/s (2.1s) | cold 128K:   14876 tok/s (8.8s) | extend 8K@256K:   11072 tok/s (0.71s)
+SGLang 0.6 FUSED_TOPK=off: cold 1024919 tok: TTFT 108.9s = 9415 tok/s | power avg 296 W, SM clock avg 1564 MHz (min 1515), temp max 87 C
+SGLang 0.6 FUSED_TOPK=on: cold 1024919 tok: TTFT 109.6s = 9354 tok/s | power avg 296 W, SM clock avg 1687 MHz (min 1522), temp max 88 C
+=== 2026-12-19 05:53:56 SGLang 0.7 b12x MoE :: TAG=0.7 SGLANG_M5_B12X_MOE=1
+FAILED to start (exited)
+mistral5-nano  | [2026-12-19 10:53:46 PID150] Scheduler hit an exception: Traceback (most recent call last):
+mistral5-nano  | PermissionError: [Errno 13] Permission denied: '/cache/xdg/b12x/compile/8a/8a4bcc1905ab4090b307ce69db81a03c058d2814b548c06797c32b8eaa9bb52a.lock'
+=== 2026-12-19 05:55:32 SGLang 0.7 b12x MoE :: TAG=0.7 SGLANG_M5_B12X_MOE=1
+startup 90s; #tokens: 2204224
+smoke: PASS
+c= 1: 24 req, 10384 out tok,   43.1s, aggregate   241.2 tok/s, per-request decode  255.4 tok/s, median TTFT    44 ms, accept_len 2.425
+c= 4: 24 req, 10654 out tok,   19.0s, aggregate   561.9 tok/s, per-request decode  158.7 tok/s, median TTFT    62 ms, accept_len 2.5
+prefill: cold 32K:   16747 tok/s (1.9s) | cold 128K:   16184 tok/s (8.1s) | extend 8K@256K:   11712 tok/s (0.67s)
+=== 2026-12-19 06:01:28 SGLang 0.7 b12x MoE (max_tokens fix) :: TAG=0.7 SGLANG_M5_B12X_MOE=1
+startup 90s; #tokens: 2209664
+smoke: PASS
+c= 1: 24 req, 10800 out tok,   45.4s, aggregate   237.9 tok/s, per-request decode  251.1 tok/s, median TTFT    45 ms, accept_len 2.45
+c= 4: 24 req, 10738 out tok,   19.2s, aggregate   559.6 tok/s, per-request decode  150.7 tok/s, median TTFT    63 ms, accept_len 1.9381443298969072
+prefill: cold 32K:   16373 tok/s (2.0s) | cold 128K:   15872 tok/s (8.3s) | extend 8K@256K:   11599 tok/s (0.68s)
+SGLang 0.7 b12x: GSM8K-400 95.00% | decode c8 761.9 c16 1041.5 c32 1479.5 tok/s | cold 1024919 tok TTFT 105.5s (296 W) | NIAH 64K-256K 9/9 HIT
+=== 2026-12-19 06:44:39 Elena 0.8 (0.7 minus fused top-k; self-contained b12x build) :: 
+startup 90s; #tokens: 2209664
+smoke: PASS
+c= 1: 24 req, 10334 out tok,   43.0s, aggregate   240.5 tok/s, per-request decode  253.6 tok/s, median TTFT    45 ms, accept_len 1.905
+c= 4: 24 req, 10534 out tok,   18.2s, aggregate   577.5 tok/s, per-request decode  155.3 tok/s, median TTFT    63 ms, accept_len 1.903
+prefill: cold 32K:   16793 tok/s (1.9s) | cold 128K:   16193 tok/s (8.1s) | extend 8K@256K:   11670 tok/s (0.68s)

@@ -1,0 +1,44 @@
+--- a/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
++++ b/python/sglang/srt/layers/attention/dsa/dsa_indexer.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import contextlib
++import functools
+ import logging
+ from enum import Enum
+ from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Optional, Tuple, Union
+@@ -123,6 +124,18 @@
+ FLASHINDEXER_TOPK_HEADS = 8
+ 
+ 
++@functools.cache
++def _sm120_mqa_logits_enabled() -> bool:
++    # LOCAL (mistral5): SGLANG_DSA_SM120_TRITON_LOGITS=0 restores the DeepGEMM path.
++    import os
++
++    return (
++        os.environ.get("SGLANG_DSA_SM120_TRITON_LOGITS", "1") == "1"
++        and torch.cuda.is_available()
++        and torch.cuda.get_device_capability()[0] == 12
++    )
++
++
+ class SampledPrefillTopk(Enum):
+     """The sampled-threshold kernel a layer's ragged prefill top-k runs (SGLANG_OPT_USE_PREFILL_LITE_TOPK)."""
+ 
+@@ -1533,6 +1546,14 @@
+         ks: torch.Tensor,
+         ke: torch.Tensor,
+     ) -> torch.Tensor:
++        # LOCAL (mistral5): on SM12x run the indexer heads unpadded in Triton instead of
++        # padding them to 32 for DeepGEMM (8x the MMA work for Mistral 5's 4 heads).
++        if _sm120_mqa_logits_enabled() and q_fp8.shape[1] < 32 and not use_bf16_indexer_logits():
++            from sglang.srt.layers.attention.dsa.dsa_mqa_logits_sm120 import (
++                fp8_mqa_logits_sm120,
++            )
++
++            return fp8_mqa_logits_sm120(q_fp8, kv_fp8, weights, ks, ke)
+         q_padded, w_padded, _ = self._pad_heads_for_deep_gemm(q_fp8, weights)
+         if use_bf16_indexer_logits():
+             return fp8_mqa_logits_bf16(q_padded, kv_fp8, w_padded, ks, ke)

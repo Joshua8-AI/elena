@@ -1,0 +1,106 @@
+# Elena 0.8: Mistral 5 Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview, Mistral's own
+# MXFP4 experts + MXFP8 dense checkpoint) on SGLang, one RTX PRO 6000 Blackwell (SM120).
+# Measured on the 300 W Max-Q card. Numbers: README.md and results/.
+#
+# Image: build/Dockerfile = lmsysorg/sglang:mistral5 (the Day-0 image, pinned by digest) +
+# patches/. The Day-0 image targets GB300/B300/B200/H200; on SM120 its linear-attention (GDP)
+# layers refuse to start and MXFP4 MoE is listed as a follow-up. That is what patches/ adds.
+#
+# Patches (each switch below is on by default; set it to 0 to compare against stock):
+#   0001 + gdp_sm120.py         GDP kernels for SM120: chunked prefill on FlashInfer's GDR
+#                               kernel, Triton recurrent decode/verify. Required to start.
+#   0002                        min_p allowed with MTP (Mistral's recommended sampling 400s without it).
+#   0003/0005 + dsa_mqa_logits  SGLANG_DSA_SM120_TRITON_LOGITS: DSA indexer logits at the real 4
+#                               heads (stock pads to 32): 407 -> 63 ms per 8K chunk at 256K depth.
+#   0004 + mtp_last_row.py      SGLANG_M5_MTP_LAST_ROW: the MTP draft's prompt extend computes
+#                               attention for each request's last row only: -176 ms per chunk at 256K.
+#   0006                        SGLANG_M5_GDP_MXFP8: GDP projections BF16 -> MXFP8 at load: decode
+#                               +14% (1 request), +10% (4). GSM8K within noise.
+#   0008 + m5_b12x_moe.py       SGLANG_M5_B12X_MOE: routed experts on the b12x fused MoE from
+#                               local-inference-lab/flashinfer (as in the vLLM recipe): prefill +5-8%,
+#                               32-request decode 1,335 -> 1,480 tok/s. 0 = DeepGEMM FP8xFP4 path.
+#
+# Flags (config/start.sh; every one is an .env knob):
+#   1,048,576-token context; FP8 KV (2.21M tokens on the GPU); 32 running requests; MTP 2 steps
+#   with a 32K FR-Spec hot-token map for the draft head; chunked prefill 8192; HiCache 48 GB
+#   host-RAM tier; mem-fraction 0.87; flashinfer + Triton sparse-MQA attention.
+#
+# Tried and dropped (results/ab.log):
+#   MTP 3 steps (= 2 at 1 request with FR-Spec, worse at 4); adaptive MTP steps (no gain, OOM
+#   at mem 0.90); FR-Spec 16K/53K maps (= 32K); chunk 16384 (no change); draft window 8192
+#   (no-op); fused indexer logits+top-k (exact, but no wall-time gain at the 300 W cap; it is in
+#   the vLLM build, where it helps); NVFP4 KV (no SM120 path for this model's attention).
+#   --enable-mixed-chunk is a knob for agent loads: 32-request TTFT 14.1 -> 8.6 s, per-stream
+#   decode 53 -> 41 tok/s.
+
+services:
+  elena:
+    build:
+      context: .
+      dockerfile: build/Dockerfile
+    image: elena:${TAG:-0.8}
+    container_name: elena
+    runtime: nvidia
+    # Run as your user so the caches under ./cache stay yours.
+    user: "${UID_GID:-1000:1000}"
+    init: true
+    ipc: host
+    ulimits:
+      memlock: -1
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-30000}:30000"
+    stop_grace_period: 120s
+    environment:
+      NVIDIA_VISIBLE_DEVICES: "${ELENA_GPU:-0}"
+      CUDA_DEVICE_ORDER: "PCI_BUS_ID"
+      HOME: /cache/home
+      HF_HUB_OFFLINE: "1"
+      HF_HOME: /cache/hf
+      SGLANG_CACHE_DIR: /cache/sglang
+      TRITON_CACHE_DIR: /cache/triton
+      TORCHINDUCTOR_CACHE_DIR: /cache/inductor
+      FLASHINFER_WORKSPACE_BASE: /cache/flashinfer
+      CUDA_CACHE_PATH: /cache/cuda
+      # b12x keeps its compiled kernels here (a few seconds per launch shape on first start).
+      XDG_CACHE_HOME: /cache/xdg
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      NUMPY_MADVISE_HUGEPAGE: "0"
+      # /health without a one-token generation (lets the GPU idle down).
+      SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION: "0"
+      MAX_JOBS: "6"
+      # Knobs for config/start.sh (defaults live there)
+      CTX: ${CTX:-}
+      MEM_FRAC: ${MEM_FRAC:-}
+      MOE_BACKEND: ${MOE_BACKEND:-}
+      ATTN_BACKEND: ${ATTN_BACKEND:-}
+      KV_DTYPE: ${KV_DTYPE:-}
+      MAX_RUNNING: ${MAX_RUNNING:-}
+      CHUNK: ${CHUNK:-}
+      MTP_STEPS: ${MTP_STEPS:-}
+      HICACHE_GB: ${HICACHE_GB:-}
+      TOKEN_MAP: ${TOKEN_MAP:-}
+      ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
+      EXTRA_ARGS: ${EXTRA_ARGS:-}
+      # Patch switches: 1 = on
+      SGLANG_M5_GDP_MXFP8: ${SGLANG_M5_GDP_MXFP8:-1}
+      SGLANG_M5_MTP_LAST_ROW: ${SGLANG_M5_MTP_LAST_ROW:-1}
+      SGLANG_DSA_SM120_TRITON_LOGITS: ${SGLANG_DSA_SM120_TRITON_LOGITS:-1}
+      SGLANG_M5_B12X_MOE: ${SGLANG_M5_B12X_MOE:-1}
+      SGLANG_TORCH_PROFILER_DIR: /cache/profile
+    volumes:
+      - ${MODEL_DIR:-./model}:/model:ro
+      - ./cache:/cache
+      - ./config:/config:ro
+    command: ["bash", "/config/start.sh"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:30000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 1800s
+    restart: unless-stopped
