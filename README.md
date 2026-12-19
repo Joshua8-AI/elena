@@ -64,7 +64,7 @@ default; set the variable to `0` to compare against the stock path.
 | `0008` + `m5_b12x_moe.py` | `SGLANG_M5_B12X_MOE` | routed experts on the b12x fused MoE (MXFP4 weights × MXFP8 activations, clamped squared ReLU): prefill +5–8%, 32-request decode +11% |
 
 Flags (`config/start.sh`, each an `.env` knob): FP8 KV cache, 32 running requests, MTP with
-2 draft steps, a 32K FR-Spec hot-token map for the draft head (+22% single-request decode),
+2 draft steps, a 32K FR-Spec hot-token map for the draft head (+25% single-request decode),
 chunked prefill 8192, and a 48 GB HiCache tier in host RAM that serves an evicted 200K-token
 prefix back in 0.2 s instead of 14.5 s. The header of `docker-compose.yml` also lists what was
 tried and dropped.

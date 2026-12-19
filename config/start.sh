@@ -26,7 +26,7 @@ args=(
   --speculative-num-steps="${MTP_STEPS:-2}"
   --speculative-eagle-topk=1
   --speculative-num-draft-tokens="$(( ${MTP_STEPS:-2} + 1 ))"
-  # FR-Spec: self-distilled 32K hot-token map for the draft lm_head (c1 +22%).
+  # FR-Spec: self-distilled 32K hot-token map for the draft lm_head (c1 176 -> 220 tok/s, +25%).
   --speculative-token-map="${TOKEN_MAP:-/config/frspec-hot-32k.pt}"
   --reasoning-parser=mistral
   --tool-call-parser=mistral
