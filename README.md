@@ -95,6 +95,30 @@ traces; send `reasoning_effort` (`low`, `high` or `max`, the values the model de
 `medium` and `xhigh` are mapped onto them) to change it per request.
 Vision and tool calls work.
 
+## Capping the model's thinking
+
+Mistral 5 Nano always reasons before it answers, and on long documents it can use up the whole
+output limit without answering. SGLang can cap it, but **out of the box it accepts a budget and
+ignores it, with no error.** For this model it needs both `--enable-strict-thinking` and
+`SGLANG_MAX_THINK_TOKENS`; the flag alone changes nothing. Set `THINK_BUDGETS=1` in `.env` to turn on
+both, restart, and send a budget with the request:
+
+```json
+{"model": "mistral5-nano", "messages": [...], "max_tokens": 16384, "custom_params": {"thinking_budget": 1500}}
+```
+
+Measured 2026-12-21, one run per setting (`results/thinking-budget-20261221.md`):
+
+- 32 review questions on 24K–69K-word documents, no budget: 21 used all 16,384 tokens and gave no
+  answer. With a budget of 1,500 or 3,000: 48 of 48 answered.
+- A tight budget costs accuracy. On 80 hard MATH-500 questions: 67 correct at 150 tokens against 79
+  with no budget (low effort); 74 at 1,024 against 79 (high effort).
+- Keep `max_tokens` as well. Now and then the model goes on reasoning in the visible answer.
+
+It is off by default because we have not measured what it does to speed. To check a server, send a
+hard question with a budget of 64 and read `usage.completion_tokens_details.reasoning_tokens`: 65
+means it works.
+
 ## Layout
 
 | path | contents |

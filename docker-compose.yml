@@ -84,6 +84,9 @@ services:
       TOKEN_MAP: ${TOKEN_MAP:-}
       ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
       EXTRA_ARGS: ${EXTRA_ARGS:-}
+      # 1 = enforce per-request thinking budgets; MAX_THINK_TOKENS is a server-wide cap (README.md)
+      THINK_BUDGETS: ${THINK_BUDGETS:-0}
+      MAX_THINK_TOKENS: ${MAX_THINK_TOKENS:-}
       # Patch switches: 1 = on
       SGLANG_M5_GDP_MXFP8: ${SGLANG_M5_GDP_MXFP8:-1}
       SGLANG_M5_MTP_LAST_ROW: ${SGLANG_M5_MTP_LAST_ROW:-1}
