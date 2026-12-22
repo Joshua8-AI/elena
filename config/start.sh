@@ -43,6 +43,13 @@ args=(
   --host=0.0.0.0
   --port=30000
 )
+# Per-request thinking budgets (README.md). For this model SGLang enforces them only with BOTH the flag
+# and SGLANG_MAX_THINK_TOKENS >= 0; with either missing it ignores a budget without an error. The
+# variable is also a server-wide cap, so the default is a number no request reaches.
+if [ "${THINK_BUDGETS:-0}" = 1 ]; then
+  args+=(--enable-strict-thinking)
+  export SGLANG_MAX_THINK_TOKENS="${MAX_THINK_TOKENS:-1000000}"
+fi
 # shellcheck disable=SC2206
 extra=(${EXTRA_ARGS:-})
 echo "launch: ${args[*]/--admin-api-key=*/--admin-api-key=<redacted>} ${extra[*]}"
